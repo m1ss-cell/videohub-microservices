@@ -1,0 +1,120 @@
+spring:
+  application:
+    name: hub-gateway
+  data:
+    redis:
+      host: ${VIDEO_HUB_REDIS_HOST:127.0.0.1}
+      port: ${VIDEO_HUB_REDIS_PORT:6379}
+      database: ${VIDEO_HUB_GATEWAY_REDIS_DB:2}
+      timeout: 3s
+  cloud:
+    loadbalancer:
+      retry:
+        enabled: false
+    gateway:
+      server:
+        webflux:
+          routes:
+            # Priority 1: Analytics interaction & follow paths -> hub-community
+            - id: community-analytics-interaction
+              uri: lb://hub-community
+              order: 1
+              predicates:
+                - Path=/api/analytics/video/interaction,/api/analytics/video/interaction/status,/api/analytics/video/follow
+              filters:
+                - StripPrefix=1
+
+            # Priority 2: Legacy video view count paths -> hub-analytics
+            - id: analytics-legacy-views
+              uri: lb://hub-analytics
+              order: 2
+              predicates:
+                - Path=/api/video/increaseViewCount,/api/video/getCountByVideoId
+              filters:
+                - StripPrefix=1
+
+            # Priority 3: User & permission paths -> hub-user
+            - id: user-service
+              uri: lb://hub-user
+              order: 3
+              predicates:
+                - Path=/api/user/**,/api/permission/**
+              filters:
+                - StripPrefix=1
+
+            # Priority 4a: Video & upload API paths -> hub-video
+            - id: video-api-service
+              uri: lb://hub-video
+              order: 4
+              predicates:
+                - Path=/api/video/**,/api/upload,/api/media/**
+              filters:
+                - StripPrefix=1
+
+            # Priority 4b: Media & HLS streaming paths (keep /media prefix intact, GET & HEAD) -> hub-video
+            - id: video-media-service
+              uri: lb://hub-video
+              order: 4
+              predicates:
+                - Path=/media/**
+                - Method=GET,HEAD
+
+            # Priority 5: Comment, danmaku, follow, message -> hub-community
+            - id: community-service
+              uri: lb://hub-community
+              order: 5
+              predicates:
+                - Path=/api/comment/**,/api/scrolling/**,/api/follow/**,/api/message/**
+              filters:
+                - StripPrefix=1
+
+            # Priority 6: Target-state idempotent likes & favorites -> hub-community
+            - id: community-likes-favorites
+              uri: lb://hub-community
+              order: 6
+              predicates:
+                - Path=/api/videos/*/likes,/api/videos/*/favorites
+              filters:
+                - StripPrefix=1
+
+            # Priority 7: Remaining analytics paths -> hub-analytics
+            - id: analytics-service
+              uri: lb://hub-analytics
+              order: 7
+              predicates:
+                - Path=/api/analytics/**
+              filters:
+                - StripPrefix=1
+
+            # Priority 8: Ad slots, orders, advertisements, cooperation -> hub-business
+            - id: business-service
+              uri: lb://hub-business
+              order: 8
+              predicates:
+                - Path=/api/adSlot/**,/api/adSlotOrder/**,/api/advertisement/**,/api/cooperation/**
+              filters:
+                - StripPrefix=1
+
+server:
+  address: 127.0.0.1
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+videohub:
+  internal:
+    shared-secret: ${VIDEO_HUB_INTERNAL_SECRET:videohub-local-internal-secret}
+    user-service-url: ${VIDEO_HUB_USER_SERVICE_URL:http://127.0.0.1:8081}
+  gateway:
+    rate-limit:
+      enabled: true
+      captcha-per-minute: ${VIDEO_HUB_RL_CAPTCHA:20}
+      login-per-minute: ${VIDEO_HUB_RL_LOGIN:15}
+      report-per-minute: ${VIDEO_HUB_RL_REPORT:120}

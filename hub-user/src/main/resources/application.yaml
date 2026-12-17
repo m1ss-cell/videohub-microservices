@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: hub-user
+  datasource:
+    url: ${VIDEO_HUB_USER_DB_URL:jdbc:postgresql://127.0.0.1:55432/video_hub?currentSchema=hub_user}
+    username: ${VIDEO_HUB_USER_DB_USERNAME:vh_user}
+    password: ${VIDEO_HUB_USER_DB_PASSWORD:}
+  flyway:
+    enabled: true
+    schemas: hub_user
+    default-schema: hub_user
+    create-schemas: false
+    baseline-on-migrate: true
+  data:
+    redis:
+      host: ${VIDEO_HUB_REDIS_HOST:127.0.0.1}
+      port: ${VIDEO_HUB_REDIS_PORT:6379}
+      database: ${VIDEO_HUB_USER_REDIS_DB:3}
+      connect-timeout: 2s
+      timeout: 3s
+  session:
+    store-type: redis
+    timeout: 7d
+    redis:
+      namespace: ${VIDEO_HUB_SESSION_NAMESPACE:videohub:local:session}
+      repository-type: indexed
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  address: 127.0.0.1
+  port: 8081
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        name: VIDEOHUB_SESSION
+        http-only: true
+        same-site: lax
+        path: /
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+videohub:
+  captcha:
+    ttl: ${VIDEO_HUB_CAPTCHA_TTL:3m}
+  internal:
+    shared-secret: ${VIDEO_HUB_INTERNAL_SECRET:videohub-local-internal-secret}
+  token:
+    issuer: ${VIDEO_HUB_TOKEN_ISSUER:hub-user}
+    ttl: ${VIDEO_HUB_TOKEN_TTL:60s}
+    allowed-audiences:
+      - hub-user
+      - hub-video
+      - hub-community
+      - hub-analytics
+      - hub-business

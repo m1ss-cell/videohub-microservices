@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: hub-community
+  datasource:
+    url: ${VIDEO_HUB_COMMUNITY_DB_URL:jdbc:postgresql://127.0.0.1:55432/video_hub?currentSchema=hub_community}
+    username: ${VIDEO_HUB_COMMUNITY_DB_USERNAME:vh_community}
+    password: ${VIDEO_HUB_COMMUNITY_DB_PASSWORD:}
+  flyway:
+    enabled: true
+    schemas: hub_community
+    default-schema: hub_community
+    create-schemas: false
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${VIDEO_HUB_KAFKA_BOOTSTRAP:127.0.0.1:9092}
+    consumer:
+      group-id: ${VIDEO_HUB_COMMUNITY_KAFKA_GROUP:videohub-local-hub-community}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.block.ms: 3000
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  address: 127.0.0.1
+  port: 8084
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+videohub:
+  internal:
+    shared-secret: ${VIDEO_HUB_INTERNAL_SECRET:videohub-local-internal-secret}
+    user-service-url: ${VIDEO_HUB_USER_SERVICE_URL:http://127.0.0.1:8081}
+    video-service-url: ${VIDEO_HUB_VIDEO_SERVICE_URL:http://127.0.0.1:8082}
+  token:
+    expected-audience: hub-community
+    jwk-set-uri: ${VIDEO_HUB_USER_JWKS_URI:http://127.0.0.1:8081/internal/auth/jwks}
+  kafka:
+    listeners:
+      enabled: true
+    topics:
+      comment-approved: videohub.community.comment.approved
+      scrolling-approved: videohub.community.scrolling.approved
+      interaction-changed: videohub.community.interaction.changed
+      follow-changed: videohub.follow.changed
+      favorite-changed: videohub.favorite.changed
+      video-deleted: videohub.video.deleted
+      cooperation-changed: videohub.business.cooperation.changed
+  outbox:
+    poll-interval-ms: 5000
+    batch-size: 50

@@ -1,0 +1,39 @@
+# Build outputs
+**/target/
+**/dist/
+**/build/
+*.jar
+*.war
+*.ear
+
+# Frontend dependencies & caches
+node_modules/
+.vite/
+*.local
+
+# IDE & OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Deployment staging, bundles, secrets & logs
+deploy/.staging/
+deploy/*.tar.gz
+*.env
+.env
+*.log
+*.pid
+*.dump
+*.zip
+
+# Legacy monolith & standalone AI model (anchored to repo root!)
+/videoHub/
+/common_detect/
+
+# Local Windows launcher scripts & legacy root SQL migrations
+/*.ps1
+/*.cmd
+!/mvnw.cmd
+/*.sql

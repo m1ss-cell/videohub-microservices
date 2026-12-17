@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: hub-video
+  servlet:
+    multipart:
+      max-file-size: 1000MB
+      max-request-size: 1000MB
+  datasource:
+    url: ${VIDEO_HUB_VIDEO_DB_URL:jdbc:postgresql://127.0.0.1:55432/video_hub?currentSchema=hub_video}
+    username: ${VIDEO_HUB_VIDEO_DB_USERNAME:vh_video}
+    password: ${VIDEO_HUB_VIDEO_DB_PASSWORD:}
+  flyway:
+    enabled: true
+    schemas: hub_video
+    default-schema: hub_video
+    create-schemas: false
+    baseline-on-migrate: true
+  data:
+    redis:
+      host: ${VIDEO_HUB_REDIS_HOST:127.0.0.1}
+      port: ${VIDEO_HUB_REDIS_PORT:6379}
+      database: ${VIDEO_HUB_VIDEO_REDIS_DB:4}
+      connect-timeout: 2s
+      timeout: 3s
+  kafka:
+    bootstrap-servers: ${VIDEO_HUB_KAFKA_BOOTSTRAP:127.0.0.1:9092}
+    consumer:
+      group-id: ${VIDEO_HUB_VIDEO_KAFKA_GROUP:videohub-local-hub-video}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.block.ms: 3000
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  address: 127.0.0.1
+  port: 8082
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+videohub:
+  internal:
+    shared-secret: ${VIDEO_HUB_INTERNAL_SECRET:videohub-local-internal-secret}
+    user-service-url: ${VIDEO_HUB_USER_SERVICE_URL:http://127.0.0.1:8081}
+  token:
+    expected-audience: hub-video
+    jwk-set-uri: ${VIDEO_HUB_USER_JWKS_URI:http://127.0.0.1:8081/internal/auth/jwks}
+  oss:
+    bucket: ${VIDEO_HUB_OSS_BUCKET:m1ss-video-hub}
+    region: ${VIDEO_HUB_OSS_REGION:cn-guangzhou}
+    endpoint: ${VIDEO_HUB_OSS_ENDPOINT:https://oss-cn-guangzhou.aliyuncs.com}
+    cname: ${VIDEO_HUB_OSS_CNAME:false}
+    access-key-id: ${OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
+  media:
+    local-hls-root: ${VIDEO_HUB_LOCAL_HLS_ROOT:${java.io.tmpdir}/videohub-hls}
+    upload-url-ttl: ${VIDEO_HUB_UPLOAD_URL_TTL:15m}
+    playback-url-ttl: ${VIDEO_HUB_PLAYBACK_URL_TTL:15m}
+    hot-feed-cache-ttl: ${VIDEO_HUB_HOT_FEED_CACHE_TTL:30s}
+  kafka:
+    topics:
+      transcode-requested: videohub.transcode.requested
+      transcode-started: videohub.transcode.started
+      transcode-completed: videohub.transcode.completed
+      transcode-failed: videohub.transcode.failed
+      media-cleanup-requested: videohub.media.cleanup
+      video-deleted: videohub.video.deleted
+      follow-changed: videohub.follow.changed
+      favorite-changed: videohub.favorite.changed
+      view-summary-updated: videohub.analytics.view-summary
+  outbox:
+    poll-interval-ms: 5000
+    batch-size: 50

@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: hub-media-worker
+  datasource:
+    url: ${VIDEO_HUB_MEDIA_DB_URL:jdbc:postgresql://127.0.0.1:55432/video_hub?currentSchema=hub_media_worker}
+    username: ${VIDEO_HUB_MEDIA_DB_USERNAME:vh_media_worker}
+    password: ${VIDEO_HUB_MEDIA_DB_PASSWORD:}
+  flyway:
+    enabled: true
+    schemas: hub_media_worker
+    default-schema: hub_media_worker
+    create-schemas: false
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${VIDEO_HUB_KAFKA_BOOTSTRAP:127.0.0.1:9092}
+    consumer:
+      group-id: ${VIDEO_HUB_MEDIA_KAFKA_GROUP:videohub-local-hub-media-worker}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.block.ms: 3000
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  address: 127.0.0.1
+  port: 8083
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+videohub:
+  oss:
+    bucket: ${VIDEO_HUB_OSS_BUCKET:m1ss-video-hub}
+    region: ${VIDEO_HUB_OSS_REGION:cn-guangzhou}
+    endpoint: ${VIDEO_HUB_OSS_ENDPOINT:https://oss-cn-guangzhou.aliyuncs.com}
+    cname: ${VIDEO_HUB_OSS_CNAME:false}
+    access-key-id: ${OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
+  ffmpeg:
+    path: ${VIDEO_HUB_FFMPEG_PATH:ffmpeg}
+    timeout-seconds: ${VIDEO_HUB_FFMPEG_TIMEOUT_SECONDS:600}
+  ffprobe:
+    path: ${VIDEO_HUB_FFPROBE_PATH:ffprobe}
+  worker:
+    concurrency: ${VIDEO_HUB_WORKER_CONCURRENCY:2}
+    max-attempts: ${VIDEO_HUB_WORKER_MAX_ATTEMPTS:3}
+    lease-seconds: ${VIDEO_HUB_WORKER_LEASE_SECONDS:120}
+    renew-interval-ms: ${VIDEO_HUB_WORKER_RENEW_INTERVAL_MS:30000}
+    poll-interval-ms: ${VIDEO_HUB_WORKER_POLL_INTERVAL_MS:2000}
+    cleanup-grace-seconds: ${VIDEO_HUB_CLEANUP_GRACE_SECONDS:300}
+    work-dir: ${VIDEO_HUB_WORKER_WORK_DIR:${java.io.tmpdir}/videohub-worker-work}
+    local-hls-root: ${VIDEO_HUB_LOCAL_HLS_ROOT:${java.io.tmpdir}/videohub-hls}
+    scheduler-enabled: true
+  kafka:
+    listeners:
+      enabled: true
+    topics:
+      transcode-requested: videohub.transcode.requested
+      transcode-started: videohub.transcode.started
+      transcode-completed: videohub.transcode.completed
+      transcode-failed: videohub.transcode.failed
+      media-cleanup-requested: videohub.media.cleanup
